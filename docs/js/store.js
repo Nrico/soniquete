@@ -1,0 +1,11 @@
+// Ideas are kept in this browser, on this computer.
+const open = () => new Promise((ok, no) => { const r = indexedDB.open('soniquete', 1); r.onupgradeneeded = () => r.result.createObjectStore('ideas', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const run = async (mode, fn) => { const db = await open(); try { return await new Promise((ok, no) => { const t = db.transaction('ideas', mode), q = fn(t.objectStore('ideas')); t.oncomplete = () => ok(q?.result); t.onerror = t.onabort = () => no(t.error); }); } finally { db.close(); } };
+export const saveIdea = x => run('readwrite', s => s.put(x)), dropIdea = id => run('readwrite', s => s.delete(id)), listIdeas = async () => (await run('readonly', s => s.getAll())).sort((a, b) => b.when - a.when);
+export const packLoop = L => { const { id, kind, beats, phase, level, mute, par, bpm, sound, look, mode, notes, sung, tidy, grid, pre, nudge, env } = L; return { id, kind, beats, phase, level, mute, par, bpm, sound, look, mode: mode === 'tuned' ? 'voice' : mode, tuned: mode === 'tuned', notes, sung, tidy, grid, pre, nudge, env, rate: L.buf?.sampleRate, data: L.buf ? L.buf.getChannelData(0).slice() : null }; };
+export const unpackLoop = p => { const { data, rate, tuned, ...L } = p; if (data) { L.buf = new AudioBuffer({ length: data.length, sampleRate: rate, numberOfChannels: 1 }); L.buf.copyToChannel(data, 0); } L.from = 0; L.fresh = true; L.wasTuned = tuned; return L; };
+export function wav(buf) {
+  const ch = [0, 1].map(c => buf.getChannelData(Math.min(c, buf.numberOfChannels - 1))), n = buf.length, v = new DataView(new ArrayBuffer(44 + n * 4)), str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, buf.sampleRate, true); v.setUint32(28, buf.sampleRate * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 4, true);
+  for (let i = 0, o = 44; i < n; i++) for (const d of ch) { v.setInt16(o, Math.max(-1, Math.min(1, d[i])) * 32767, true); o += 2; } return new Blob([v], { type: 'audio/wav' });
+}

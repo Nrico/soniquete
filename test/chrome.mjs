@@ -1,0 +1,19 @@
+// A small remote control for headless Chrome: no packages needed.
+import { spawn } from 'node:child_process'; import { createServer } from 'node:http'; import { readFile, mkdtemp, writeFile } from 'node:fs/promises'; import { tmpdir } from 'node:os'; import { join, extname, normalize } from 'node:path';
+const ROOT = new URL('../docs/', import.meta.url).pathname, TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.flac': 'audio/flac' };
+export async function serve() { const s = createServer(async (q, r) => { let p = normalize(decodeURIComponent(q.url.split('?')[0])); if (p.endsWith('/')) p += 'index.html'; if (p === '/blank.html') { r.setHeader('content-type', 'text/html'); return r.end('<!doctype html><title>blank</title>'); } try { const b = await readFile(join(ROOT, p)); r.setHeader('content-type', TYPES[extname(p)] || 'application/octet-stream'); r.setHeader('cache-control', 'no-store'); r.end(b); } catch { r.statusCode = 404; r.end(); } }); await new Promise(k => s.listen(0, '127.0.0.1', k)); return { url: `http://127.0.0.1:${s.address().port}/`, close: () => s.close() }; }
+export async function open({ flags = [], width = 1440, height = 900 } = {}) {
+  const dir = await mkdtemp(join(tmpdir(), 'soni-')), proc = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--autoplay-policy=no-user-gesture-required', '--mute-audio', `--window-size=${width},${height}`, ...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const ws = await new Promise((ok, no) => { let b = ''; proc.stderr.on('data', d => { b += d; const m = /ws:\/\/\S+/.exec(b); if (m) ok(m[0]); }); setTimeout(() => no(Error('Chrome did not start ' + b)), 20000); });
+  const port = new URL(ws).port, t = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x => x.type === 'page'), sock = new WebSocket(t.webSocketDebuggerUrl); await new Promise(k => sock.onopen = k);
+  let id = 0; const wait = new Map(), page = { errors: [], on: {} };
+  sock.onmessage = e => { const m = JSON.parse(e.data); if (m.id) { const [ok, no] = wait.get(m.id); wait.delete(m.id); m.error ? no(Error(m.error.message)) : ok(m.result); } else { if (m.method === 'Runtime.exceptionThrown') page.errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(m.params.type)) page.errors.push(m.params.args.map(a => a.value ?? a.description).join(' ')); page.on[m.method]?.(m.params); } };
+  page.send = (method, params = {}) => new Promise((ok, no) => { wait.set(++id, [ok, no]); sock.send(JSON.stringify({ id, method, params })); });
+  page.eval = async (f, ...args) => { const r = await page.send('Runtime.evaluate', { expression: `(${f})(${args.map(a => JSON.stringify(a)).join(',')})`, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
+  page.goto = async url => { const done = new Promise(k => page.on['Page.loadEventFired'] = k); await page.send('Page.navigate', { url }); await done; };
+  page.size = (w, h, mobile = false) => page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+  page.shot = async (file, full = false) => writeFile(file, Buffer.from((await page.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: full })).data, 'base64'));
+  page.close = () => { sock.close(); proc.kill(); };
+  await page.send('Runtime.enable'); await page.send('Page.enable'); return page;
+}
+export const sleep = ms => new Promise(k => setTimeout(k, ms));

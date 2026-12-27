@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soniquete</title>
+<meta name="description" content="Pick a palo and a flamenco group starts playing. Sing or play over it, and keep the bits you like.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c21f2f'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='9' cy='9' r='4'/%3E%3Ccircle cx='23' cy='9' r='4'/%3E%3Ccircle cx='16' cy='17' r='4'/%3E%3Ccircle cx='9' cy='25' r='4'/%3E%3Ccircle cx='23' cy='25' r='4'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preload" href="fonts/platypi.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="choosing">
+<header id="top">
+  <button id="home" type="button">Soniquete</button>
+  <div id="gear"><button id="midi" type="button">Connect a keyboard</button><button id="mic" type="button">Turn on microphone</button></div>
+</header>
+<main>
+  <section id="shelf" aria-label="Palos">
+    <div id="intro"><h1>Pick a palo and sing</h1><p>A palo is a flamenco style, with its own rhythm and mood. Click one and the hands, cajón and guitar begin. Hum, sing or play over them.</p></div>
+    <div id="sorts"><span id="sortlab">Sort by</span><div role="radiogroup" aria-labelledby="sortlab" id="sortby"></div><button id="surprise" type="button">Surprise me</button></div>
+    <div id="groups"></div>
+  </section>
+  <section id="play" hidden aria-label="Playing">
+    <div id="scene"><canvas id="picture" aria-hidden="true"></canvas><div id="title"><h2></h2><p></p></div><div id="count" hidden></div></div>
+    <div id="names" aria-hidden="true"></div>
+    <div id="guide"><div id="compas" aria-hidden="true"></div><div id="letra"></div></div>
+    <div id="bar">
+      <button id="go" type="button" aria-label="Play"></button>
+      <div class="field"><span id="speedlab">Speed</span><div class="step" role="group" aria-labelledby="speedlab"><button type="button" data-bpm="-2" aria-label="Slower">−</button><output id="bpm"></output><button type="button" data-bpm="2" aria-label="Faster">+</button></div></div>
+      <div class="field"><span id="keylab">Key</span><div class="step" role="group" aria-labelledby="keylab"><button type="button" data-key="-1" aria-label="Lower">−</button><output id="key"></output><button type="button" data-key="1" aria-label="Higher">+</button></div></div>
+      <div class="field"><span id="proglab">Chords</span><div id="progs" role="radiogroup" aria-labelledby="proglab"></div></div>
+      <div class="field"><span id="jaleolab">Shouts</span><div class="pair" role="group" aria-labelledby="jaleolab"><button id="jaleo" type="button" class="switch" aria-pressed="true">Jaleo</button><button id="ole" type="button">¡Olé!</button></div></div>
+      <button id="stacks" type="button">All palos</button>
+    </div>
+    <div id="catch"><button id="keep" type="button"></button><button id="recvoice" type="button">Record voice</button><button id="reckeys" type="button">Record keys</button>
+      <div class="field"><span id="barlab">Length</span><div id="bars" role="radiogroup" aria-labelledby="barlab"></div></div></div>
+    <div id="looplist" role="group" aria-label="Your loops"></div>
+    <div id="layers" role="group" aria-label="Layers"></div>
+    <div id="hands">
+      <div id="handbar"><label class="field"><span>Your sound</span><select id="sound"></select></label><button id="stay" type="button" class="switch" aria-pressed="true">Stay in key</button><button id="easy" type="button" class="switch" aria-pressed="false">One-finger chords</button><span id="voicebox" hidden><label class="field"><span>Your voice</span><select id="look"></select></label><label class="field" id="hearbox"><span>Hear yourself</span><input id="hear" type="range" min="0" max="1.5" step=".05"></label><span id="meter" aria-hidden="true"><i></i></span></span></div>
+      <div id="keys"></div>
+      <p id="keyhelp">Click the keys, or use your computer: A to K plays notes, Z and X change octave, space plays and stops, 1 to 5 switch layers, Enter keeps what you just played.</p>
+    </div>
+    <div id="lk" hidden></div>
+    <details id="more"><summary>Levels, timing and saving</summary><div id="moregrid"></div></details>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="ask"></dialog>
+<noscript>Soniquete needs JavaScript to make sound.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
